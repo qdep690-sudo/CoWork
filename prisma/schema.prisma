@@ -1,0 +1,388 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum AdminRole {
+  OWNER
+  STAFF
+}
+
+enum SpaceType {
+  MEETING_ROOM
+  COWORKING_HALL
+}
+
+enum PlanCategory {
+  HOT_DESK
+  DEDICATED_DESK
+  PRIVATE_CABIN
+}
+
+enum BillingCycle {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum DiscountType {
+  PERCENT
+  FLAT
+}
+
+enum DurationType {
+  HOURLY
+  HALF_DAY
+  FULL_DAY
+}
+
+enum BookingStatus {
+  HOLD
+  PENDING_APPROVAL
+  REJECTING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  EXPIRED
+}
+
+enum SubscriptionStatus {
+  PENDING
+  AWAITING_APPROVAL
+  REJECTING
+  ACTIVE
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+  PARTIALLY_REFUNDED
+  FAILED
+}
+
+enum BookingSource {
+  ONLINE
+  WALK_IN
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  SCHEDULED
+  CONVERTED
+  CLOSED
+}
+
+model User {
+  id            String             @id @default(cuid())
+  name          String?
+  email         String             @unique
+  phone         String?
+  company       String?
+  gstin         String?
+  image         String?
+  emailVerified DateTime?
+  bookings      Booking[]
+  subscriptions PlanSubscription[]
+  reviews       Review[]
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+}
+
+model EmailOtp {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         AdminRole @default(STAFF)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Space {
+  id               String        @id @default(cuid())
+  slug             String        @unique
+  name             String
+  nameKn           String
+  type             SpaceType
+  tagline          String
+  taglineKn        String
+  description      String
+  descriptionKn    String
+  capacity         Int
+  hourlyRatePaise  Int
+  halfDayRatePaise Int
+  fullDayRatePaise Int
+  peakMultiplier   Float         @default(1.0)
+  peakStartHour    Int           @default(10)
+  peakEndHour      Int           @default(18)
+  openHour         Int           @default(9)
+  closeHour        Int           @default(21)
+  amenities        Json
+  rules            Json
+  images           Json
+  isActive         Boolean       @default(true)
+  sortOrder        Int           @default(0)
+  bookings         Booking[]
+  blockedSlots     BlockedSlot[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+model Plan {
+  id            String             @id @default(cuid())
+  slug          String             @unique
+  name          String
+  nameKn        String
+  category      PlanCategory
+  billingCycle  BillingCycle
+  durationDays  Int
+  pricePaise    Int
+  description   String
+  descriptionKn String
+  features      Json
+  featuresKn    Json
+  isPopular     Boolean            @default(false)
+  isActive      Boolean            @default(true)
+  sortOrder     Int                @default(0)
+  subscriptions PlanSubscription[]
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+}
+
+model Addon {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  nameKn      String
+  description String
+  pricePaise  Int
+  unitLabel   String
+  isActive    Boolean @default(true)
+  sortOrder   Int     @default(0)
+}
+
+model Coupon {
+  id               String       @id @default(cuid())
+  code             String       @unique
+  description      String
+  discountType     DiscountType
+  discountValue    Int
+  minOrderPaise    Int          @default(0)
+  maxDiscountPaise Int?
+  validFrom        DateTime?
+  validUntil       DateTime?
+  usageLimit       Int?
+  usedCount        Int          @default(0)
+  isActive         Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
+
+model BlockedSlot {
+  id        String   @id @default(cuid())
+  spaceId   String?
+  space     Space?   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  date      String
+  startTime String
+  endTime   String
+  isFullDay Boolean  @default(false)
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@index([date, spaceId])
+}
+
+model Booking {
+  id                 String        @id @default(cuid())
+  bookingCode        String        @unique
+  userId             String?
+  user               User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  spaceId            String
+  space              Space         @relation(fields: [spaceId], references: [id], onDelete: Restrict)
+  bookingDate        String
+  startTime          String
+  endTime            String
+  durationType       DurationType
+  seats              Int           @default(1)
+  isRecurring        Boolean       @default(false)
+  recurringGroupId   String?
+  addonsJson         Json
+  customerName       String
+  customerEmail      String
+  customerPhone      String
+  whatsappOptIn      Boolean       @default(false)
+  customerCompany    String?
+  customerGstin      String?
+  couponCode         String?
+  baseAmountPaise    Int
+  gstAmountPaise     Int
+  discountPaise      Int           @default(0)
+  totalAmountPaise   Int
+  status             BookingStatus @default(HOLD)
+  holdExpiresAt      DateTime?
+  paymentStatus      PaymentStatus @default(PENDING)
+  razorpayOrderId    String?
+  razorpayPaymentId  String?
+  refundAmountPaise  Int           @default(0)
+  razorpayRefundId   String?
+  cancellationReason String?
+  cancelledAt        DateTime?
+  reminderSentAt     DateTime?
+  source             BookingSource @default(ONLINE)
+  notes              String?
+  invoice            Invoice?
+  review             Review?
+  paymentLogs        PaymentLog[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([spaceId, bookingDate, status])
+  @@index([razorpayOrderId])
+  @@index([customerEmail])
+  @@index([userId])
+}
+
+model PlanSubscription {
+  id                 String             @id @default(cuid())
+  subscriptionCode   String             @unique
+  userId             String?
+  user               User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  planId             String
+  plan               Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  startDate          String
+  endDate            String
+  customerName       String
+  customerEmail      String
+  customerPhone      String
+  customerCompany    String?
+  customerGstin      String?
+  couponCode         String?
+  baseAmountPaise    Int
+  gstAmountPaise     Int
+  discountPaise      Int                @default(0)
+  totalAmountPaise   Int
+  status             SubscriptionStatus @default(PENDING)
+  paymentStatus      PaymentStatus      @default(PENDING)
+  razorpayOrderId    String?            @unique
+  razorpayPaymentId  String?
+  refundAmountPaise  Int                @default(0)
+  razorpayRefundId   String?
+  cancellationReason String?
+  invoice            Invoice?
+  paymentLogs        PaymentLog[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([customerEmail])
+}
+
+model PaymentLog {
+  id                String            @id @default(cuid())
+  bookingId         String?
+  booking           Booking?          @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  subscriptionId    String?
+  subscription      PlanSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  razorpayRefundId  String?           @unique
+  event             String
+  amountPaise       Int
+  currency          String            @default("INR")
+  status            String
+  rawPayload        Json
+  createdAt         DateTime          @default(now())
+
+  @@index([razorpayOrderId])
+}
+
+model WhatsAppNotification {
+  id                 String    @id @default(cuid())
+  dedupeKey          String    @unique
+  bookingId          String
+  event              String
+  status             String    @default("PENDING")
+  providerMessageSid String?
+  providerErrorCode  String?
+  createdAt          DateTime  @default(now())
+  sentAt             DateTime?
+
+  @@index([bookingId, event])
+}
+
+model Invoice {
+  id              String            @id @default(cuid())
+  invoiceNumber   String            @unique
+  bookingId       String?           @unique
+  booking         Booking?          @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  subscriptionId  String?           @unique
+  subscription    PlanSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  customerName    String
+  customerEmail   String
+  customerPhone   String?
+  customerCompany String?
+  customerGstin   String?
+  lineItemsJson   Json
+  subtotalPaise   Int
+  cgstPaise       Int
+  sgstPaise       Int
+  totalPaise      Int
+  issuedAt        DateTime          @default(now())
+}
+
+model TourRequest {
+  id            String     @id @default(cuid())
+  name          String
+  email         String
+  phone         String
+  company       String?
+  preferredDate String
+  preferredTime String
+  interestType  String
+  message       String?
+  status        LeadStatus @default(NEW)
+  notes         String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  bookingId   String?  @unique
+  booking     Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  authorName  String
+  authorRole  String?
+  rating      Int
+  comment     String
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+}

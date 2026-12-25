@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+
+# Secrets & build outputs
+*.env
+*.pem
+*.key
+credentials*.json
+service-account*.json
+.next/
+build/
