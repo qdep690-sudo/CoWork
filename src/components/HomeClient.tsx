@@ -879,7 +879,7 @@ export function HomeClient({
           className="relative z-10 mx-auto max-w-3xl px-4 text-center space-y-6"
         >
           <h2 className="font-serif text-3xl font-semibold text-[#FFFAF3] sm:text-5xl">
-            Your desk is ready when you are
+            Bring your ideas. We've got the space.
           </h2>
           <p className="mx-auto max-w-xl text-base text-slate-300">
             Open Monday to Sunday, 9 AM to 9 PM in Saraswathipuram, Mysuru.

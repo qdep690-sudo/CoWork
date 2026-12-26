@@ -10,7 +10,7 @@ Booking, coworking membership, enquiry, payment, and admin management platform f
 - **Meeting Room & Membership Checkout:** Real-time IST slot availability checks, 10-minute `HOLD` reservations, weekly recurring meeting bookings, coupon validation, Razorpay checkout, webhook verification, and downloadable PDF payment receipts (`jsPDF`).
 - **Lead & Business Enquiries:** Tour booking requests, contact messages, and business service enquiries stored in PostgreSQL (`TourRequest`) with optional owner email alerts.
 - **Member & Admin Portals:** Customer login (Email OTP and Google OAuth) for viewing/cancelling/rescheduling bookings and posting reviews, plus an Owner/Staff admin dashboard for booking approvals, walk-in bookings, blocked slots, spaces/plans/coupons, reports, site settings, and staff management.
-- **Notifications & Reminders:** Email delivery via Resend and Nodemailer SMTP, WhatsApp notifications via Twilio / Meta WhatsApp Cloud API, and hourly reminder jobs (`/api/cron/reminders`).
+- **Notifications & Reminders:** Email delivery via Resend and Nodemailer SMTP, WhatsApp notifications via Meta WhatsApp Cloud API, and hourly reminder jobs (`/api/cron/reminders`).
 
 ---
 
@@ -19,7 +19,7 @@ Booking, coworking membership, enquiry, payment, and admin management platform f
 This repository contains both a **split Vite + Express application** (`frontend/` + `backend/`) and a **Next.js App Router full-stack application** at the repository root (`.`):
 
 - **Vite Frontend (`frontend/`):** React 19, TypeScript, Vite 8, React Router 7, Tailwind CSS 4, Framer Motion, GSAP, Radix UI, Lucide icons.
-- **Express Backend (`backend/`):** Node.js, Express 4, TypeScript, Prisma 6 + PostgreSQL, Zod, `jose` (JWT cookies), `bcryptjs`, Razorpay SDK, `nodemailer`, `resend`, `twilio`, `jspdf`, `node-cron`, Vitest.
+- **Express Backend (`backend/`):** Node.js, Express 4, TypeScript, Prisma 6 + PostgreSQL, Zod, `jose` (JWT cookies), `bcryptjs`, Razorpay SDK, `nodemailer`, `resend`, `jspdf`, `node-cron`, Vitest.
 - **Next.js App (`.`):** Next.js 15 (App Router + Turbopack), React 19, TypeScript, Tailwind CSS 4, Prisma 6 + PostgreSQL, NextAuth v4, Vitest.
 - **Deployment:** Configured for **Vercel Services** via root `vercel.json` (`frontend` + `backend` + `app`, with public rewrites routing `/api/(.*)` to `backend` and `/(.*)` to `frontend`, plus hourly Vercel Cron on `/api/cron/reminders`).
 
@@ -160,17 +160,8 @@ npm run db:seed
 - `OWNER_EMAIL`
 - `ADMIN_NOTIFICATION_EMAIL`
 
-### WhatsApp (Twilio & Meta Cloud API)
+### WhatsApp (Meta Cloud API)
 - `ENABLE_WHATSAPP` (`"true"` to enable)
-- `TWILIO_ACCOUNT_SID`
-- `TWILIO_AUTH_TOKEN`
-- `TWILIO_WHATSAPP_FROM`
-- `TWILIO_WHATSAPP_TO`
-- `TWILIO_WHATSAPP_CONTENT_SID`
-- `TWILIO_WHATSAPP_PAYMENT_RECEIVED_CONTENT_SID`
-- `TWILIO_WHATSAPP_BOOKING_CONFIRMED_CONTENT_SID`
-- `TWILIO_WHATSAPP_BOOKING_REJECTED_CONTENT_SID`
-- `TWILIO_WHATSAPP_REFUND_COMPLETED_CONTENT_SID`
 - `WHATSAPP_ACCESS_TOKEN`
 - `WHATSAPP_PHONE_NUMBER_ID`
 - `WHATSAPP_BOOKING_TEMPLATE_NAME`

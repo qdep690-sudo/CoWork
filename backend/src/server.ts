@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./lib/env";
 import cron from "node-cron";
 import { createApp } from "./app";
 import { runBookingReminders } from "./routes/webhooks";

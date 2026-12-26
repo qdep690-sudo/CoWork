@@ -5,7 +5,6 @@ import {
   sendBookingConfirmationEmail,
   sendPlanConfirmationEmail,
 } from "./email";
-import { sendBookingWhatsAppNotificationOnce } from "./booking-whatsapp";
 import { sendBookingPaymentReceivedEmail } from "./booking-emails";
 import type { InvoiceLineItem } from "./invoice-pdf";
 
@@ -177,24 +176,6 @@ export async function confirmBookingOrder(params: {
     durationType: primary.durationType,
     customerName: primary.customerName,
     customerEmail: primary.customerEmail,
-    totalAmountPaise: totalOrderPaise,
-    sessions: bookings.map((booking) => ({
-      bookingDate: booking.bookingDate,
-      startTime: booking.startTime,
-      endTime: booking.endTime,
-    })),
-  });
-
-  await sendBookingWhatsAppNotificationOnce("PAYMENT_RECEIVED", {
-    bookingId: primary.id,
-    bookingCode: primary.bookingCode,
-    customerName: primary.customerName,
-    customerPhone: primary.customerPhone,
-    whatsappOptIn: primary.whatsappOptIn,
-    spaceName: primary.space.name,
-    bookingDate: primary.bookingDate,
-    startTime: primary.startTime,
-    endTime: primary.endTime,
     totalAmountPaise: totalOrderPaise,
     sessions: bookings.map((booking) => ({
       bookingDate: booking.bookingDate,

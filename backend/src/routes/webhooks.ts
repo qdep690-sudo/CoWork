@@ -3,7 +3,6 @@ import { verifyRazorpayWebhookSignature } from "../lib/razorpay";
 import { confirmBookingOrder, confirmPlanOrder } from "../lib/checkout-confirm";
 import { prisma } from "../lib/prisma";
 import { sendBookingRefundCompletedEmailOnce } from "../lib/booking-emails";
-import { sendBookingWhatsAppNotificationOnce } from "../lib/booking-whatsapp";
 import { sendBookingReminderEmail } from "../lib/email";
 import {
   addDaysToDateString,
@@ -97,22 +96,6 @@ export async function handleRazorpayWebhook(req: Request, res: Response) {
             spaceName: booking.space.name,
             refundAmountPaise: amountPaise,
           });
-          await sendBookingWhatsAppNotificationOnce(
-            "REFUND_COMPLETED",
-            {
-              bookingId: booking.id,
-              bookingCode: booking.bookingCode,
-              customerName: booking.customerName,
-              customerPhone: booking.customerPhone,
-              whatsappOptIn: booking.whatsappOptIn,
-              spaceName: booking.space.name,
-              bookingDate: booking.bookingDate,
-              startTime: booking.startTime,
-              endTime: booking.endTime,
-              totalAmountPaise: booking.totalAmountPaise,
-            },
-            { amountPaise, refundId }
-          );
         } else {
           await prisma.paymentLog.createMany({
             data: [

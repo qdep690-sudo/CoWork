@@ -21,7 +21,6 @@ import {
   sendOwnerBookingNotificationEmail,
 } from "../lib/booking-emails";
 import * as smtpEmail from "../lib/smtp-email";
-import { sendBookingWhatsAppNotificationOnce } from "../lib/booking-whatsapp";
 import { sendBookingConfirmationWhatsApp } from "../lib/whatsapp";
 import {
   assertRangeAvailableTx,
@@ -205,22 +204,6 @@ describe("WhatsApp Disable, 10-Digit Mobile Validation & SMTP Booking Emails", (
 
   it("disables WhatsApp sending without removing integration code", async () => {
     process.env.ENABLE_WHATSAPP = "false";
-
-    await expect(
-      sendBookingWhatsAppNotificationOnce("PAYMENT_RECEIVED", {
-        bookingId: "bk_1",
-        bookingCode: "CWM-TEST1",
-        customerName: "Aarav Rao",
-        customerPhone: "9845540209",
-        whatsappOptIn: true,
-        spaceName: "Executive Meeting Room",
-        bookingDate: "2026-12-30",
-        startTime: "10:00",
-        endTime: "12:00",
-        durationType: "HOURLY",
-        totalAmountPaise: 100000,
-      })
-    ).resolves.toBeUndefined();
 
     const cloudRes = await sendBookingConfirmationWhatsApp({
       bookingCode: "CWM-TEST1",

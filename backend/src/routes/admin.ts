@@ -20,17 +20,11 @@ import {
   sendCancellationEmail,
   sendRegistrationDecisionEmail,
 } from "../lib/email";
-import { sendBookingWhatsAppNotificationOnce } from "../lib/booking-whatsapp";
 import {
   sendBookingApprovedEmail,
   sendBookingRejectedEmail,
 } from "../lib/booking-emails";
 import { sendEmail, SmtpEmailError } from "../lib/smtp-email";
-import {
-  getTwilioWhatsAppConfigurationDiagnostics,
-  sendWhatsAppText,
-  TwilioWhatsAppError,
-} from "../lib/twilio-whatsapp";
 import type { InvoiceLineItem } from "../lib/invoice-pdf";
 
 export const adminRouter = Router();
@@ -858,53 +852,12 @@ adminRouter.patch("/admin/approvals", async (req, res) => {
       };
       if (approved) {
         await sendBookingApprovedEmail(emailDetails);
-        await sendBookingWhatsAppNotificationOnce("BOOKING_CONFIRMED", {
-          bookingId: booking.id,
-          bookingCode: booking.bookingCode,
-          customerName: booking.customerName,
-          customerPhone: booking.customerPhone,
-          whatsappOptIn: booking.whatsappOptIn,
-          spaceName: booking.space.name,
-          bookingDate: booking.bookingDate,
-          startTime: booking.startTime,
-          endTime: booking.endTime,
-          totalAmountPaise: totalBookingAmountPaise,
-          sessions: linkedBookings.map((item) => ({
-            bookingDate: item.bookingDate,
-            startTime: item.startTime,
-            endTime: item.endTime,
-          })),
-        });
       } else {
         await sendBookingRejectedEmail({
           ...emailDetails,
           refundAmountPaise: totalBookingAmountPaise,
           refundStatus: refundStatus || "unknown",
         });
-        await sendBookingWhatsAppNotificationOnce(
-          "BOOKING_REJECTED",
-          {
-            bookingId: booking.id,
-            bookingCode: booking.bookingCode,
-            customerName: booking.customerName,
-            customerPhone: booking.customerPhone,
-            whatsappOptIn: booking.whatsappOptIn,
-            spaceName: booking.space.name,
-            bookingDate: booking.bookingDate,
-            startTime: booking.startTime,
-            endTime: booking.endTime,
-            totalAmountPaise: totalBookingAmountPaise,
-            sessions: linkedBookings.map((item) => ({
-              bookingDate: item.bookingDate,
-              startTime: item.startTime,
-              endTime: item.endTime,
-            })),
-          },
-          {
-            amountPaise: totalBookingAmountPaise,
-            status: refundStatus || "unknown",
-          }
-        );
       }
       res.json({ ok: true });
       return;
@@ -1552,64 +1505,5 @@ adminRouter.post("/test-email", async (req, res) => {
     res.status(502).json({
       error: "Test email could not be sent. Check server logs.",
     });
-  }
-});
-
-adminRouter.post("/test-whatsapp", async (req, res) => {
-  try {
-    await requireAdminSession(req, "OWNER");
-
-    if (process.env.ENABLE_WHATSAPP !== "true") {
-      return res.status(503).json({
-        success: false,
-        error: "WhatsApp notifications are currently disabled.",
-      });
-    }
-
-    const message = await sendWhatsAppText(
-      "Hello! This is a test WhatsApp notification from CoWorkMysore. Your notification integration is working successfully."
-    );
-
-    res.json({
-      success: true,
-      sid: message.sid,
-      status: message.status,
-    });
-  } catch (error) {
-    if (error instanceof Error && error.message === "UNAUTHORIZED") {
-      res.status(401).json({ error: "Unauthorized" });
-      return;
-    }
-    if (error instanceof Error && error.message === "FORBIDDEN") {
-      res.status(403).json({ error: "Forbidden" });
-      return;
-    }
-    if (error instanceof TwilioWhatsAppError) {
-      if (error.kind === "SEND_FAILED") {
-        console.error("POST /api/test-whatsapp failed:", {
-          code: error.providerCode,
-          status: error.providerStatus,
-        });
-        res.status(502).json({
-          error: "Twilio could not send the test WhatsApp message.",
-          ...(error.providerCode ? { twilioCode: error.providerCode } : {}),
-        });
-        return;
-      }
-
-      res.status(503).json({
-        error: "Twilio WhatsApp configuration is incomplete or invalid.",
-        ...getTwilioWhatsAppConfigurationDiagnostics({
-          requireContentSid: false,
-        }),
-      });
-      return;
-    }
-
-    console.error(
-      "POST /api/test-whatsapp failed:",
-      error instanceof Error ? error.name : "Unknown error"
-    );
-    res.status(500).json({ error: "Test WhatsApp message could not be sent." });
   }
 });

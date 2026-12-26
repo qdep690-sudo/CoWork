@@ -4,7 +4,6 @@ import { requireAdminSession } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { issueRazorpayRefund } from "@/lib/razorpay";
 import { sendRegistrationDecisionEmail } from "@/lib/email";
-import { sendBookingWhatsAppNotificationOnce } from "@/lib/booking-whatsapp";
 import {
   sendBookingApprovedEmail,
   sendBookingRejectedEmail,
@@ -214,53 +213,12 @@ export async function PATCH(req: Request) {
       };
       if (approved) {
         await sendBookingApprovedEmail(emailDetails);
-        await sendBookingWhatsAppNotificationOnce("BOOKING_CONFIRMED", {
-          bookingId: booking.id,
-          bookingCode: booking.bookingCode,
-          customerName: booking.customerName,
-          customerPhone: booking.customerPhone,
-          whatsappOptIn: booking.whatsappOptIn,
-          spaceName: booking.space.name,
-          bookingDate: booking.bookingDate,
-          startTime: booking.startTime,
-          endTime: booking.endTime,
-          totalAmountPaise: totalBookingAmountPaise,
-          sessions: linkedBookings.map((item) => ({
-            bookingDate: item.bookingDate,
-            startTime: item.startTime,
-            endTime: item.endTime,
-          })),
-        });
       } else {
         await sendBookingRejectedEmail({
           ...emailDetails,
           refundAmountPaise: totalBookingAmountPaise,
           refundStatus: refundStatus || "unknown",
         });
-        await sendBookingWhatsAppNotificationOnce(
-          "BOOKING_REJECTED",
-          {
-            bookingId: booking.id,
-            bookingCode: booking.bookingCode,
-            customerName: booking.customerName,
-            customerPhone: booking.customerPhone,
-            whatsappOptIn: booking.whatsappOptIn,
-            spaceName: booking.space.name,
-            bookingDate: booking.bookingDate,
-            startTime: booking.startTime,
-            endTime: booking.endTime,
-            totalAmountPaise: totalBookingAmountPaise,
-            sessions: linkedBookings.map((item) => ({
-              bookingDate: item.bookingDate,
-              startTime: item.startTime,
-              endTime: item.endTime,
-            })),
-          },
-          {
-            amountPaise: totalBookingAmountPaise,
-            status: refundStatus || "unknown",
-          }
-        );
       }
       return NextResponse.json({ ok: true });
     }

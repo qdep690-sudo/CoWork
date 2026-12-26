@@ -1,3 +1,4 @@
+import "../src/lib/env";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import {
