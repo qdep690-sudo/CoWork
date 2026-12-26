@@ -1,12 +1,24 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import { getRequestOrigin, type RequestLike } from "./lib/utils";
 import { authRouter } from "./routes/auth";
 import { publicRouter } from "./routes/public";
 import { checkoutRouter } from "./routes/checkout";
 import { accountRouter } from "./routes/account";
 import { adminRouter } from "./routes/admin";
 import { handleRazorpayWebhook, handleRemindersCron } from "./routes/webhooks";
+
+function isSameRequestOrigin(req: RequestLike, origin: string): boolean {
+  const requestOrigin = getRequestOrigin(req);
+  if (!requestOrigin) return false;
+  const host = requestOrigin.replace(/^https?:\/\//, "");
+  return (
+    origin === requestOrigin ||
+    origin === `https://${host}` ||
+    origin === `http://${host}`
+  );
+}
 
 export function createApp() {
   const app = express();
@@ -15,16 +27,17 @@ export function createApp() {
   app.set("trust proxy", 1);
 
   app.use(
-    cors({
-      origin(origin, callback) {
-        // Allow same-origin/non-browser calls (e.g. Razorpay webhooks, curl) and strictly FRONTEND_URL for browsers
-        if (!origin || origin === allowedOrigin) {
-          callback(null, true);
-          return;
-        }
-        callback(new Error(`Origin ${origin} not allowed by CORS`));
-      },
-      credentials: true,
+    cors((req, callback) => {
+      const origin = req.headers.origin;
+      // Allow same-origin/non-browser calls (e.g. Razorpay webhooks, curl), configured FRONTEND_URL, or matching deployment host
+      const allowed =
+        !origin ||
+        origin === allowedOrigin ||
+        isSameRequestOrigin(req, origin);
+      callback(
+        allowed ? null : new Error(`Origin ${origin} not allowed by CORS`),
+        { origin: allowed, credentials: true }
+      );
     })
   );
 
@@ -57,3 +70,6 @@ export function createApp() {
 
   return app;
 }
+
+const app = createApp();
+export default app;
