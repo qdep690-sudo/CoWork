@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
+import { getRequestOrigin } from "../lib/utils";
 import {
   clearUserSessionCookie,
   getUserSession,
@@ -179,10 +180,13 @@ authRouter.post("/logout", (_req, res) => {
   res.json({ ok: true });
 });
 
-authRouter.get("/google", (_req, res) => {
+authRouter.get("/google", (req, res) => {
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
-  const backendUrl = process.env.BACKEND_URL || "http://localhost:5000";
+  const requestOrigin = getRequestOrigin(req);
+  const frontendUrl =
+    process.env.FRONTEND_URL || requestOrigin || "http://localhost:5173";
+  const backendUrl =
+    process.env.BACKEND_URL || requestOrigin || "http://localhost:5000";
 
   if (!clientId) {
     res.redirect(`${frontendUrl}/account?error=google_not_configured`);
@@ -211,8 +215,11 @@ authRouter.get("/google", (_req, res) => {
 });
 
 authRouter.get("/google/callback", async (req, res) => {
-  const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
-  const backendUrl = process.env.BACKEND_URL || "http://localhost:5000";
+  const requestOrigin = getRequestOrigin(req);
+  const frontendUrl =
+    process.env.FRONTEND_URL || requestOrigin || "http://localhost:5173";
+  const backendUrl =
+    process.env.BACKEND_URL || requestOrigin || "http://localhost:5000";
 
   try {
     const code = typeof req.query.code === "string" ? req.query.code : "";
